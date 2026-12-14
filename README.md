@@ -32,3 +32,4 @@ Default port: 3000 (or process.env.PORT).
 - server.js returns 404 on unknown paths and 405 with Allow header on wrong HTTP methods.
 
 Verified locally with npm test and npm start.
+Ready for A1 submission.
