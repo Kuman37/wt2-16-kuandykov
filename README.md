@@ -30,3 +30,5 @@ Default port: 3000 (or process.env.PORT).
 - lib/validate.js checks raw strings before converting to numbers so empty inputs do not become 0, and returns all errors at once.
 - lib/storage.js uses fs/promises and a promise write queue over data/history.json to keep concurrent writes safe.
 - server.js returns 404 on unknown paths and 405 with Allow header on wrong HTTP methods.
+
+Verified locally with npm test and npm start.
