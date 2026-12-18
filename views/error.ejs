@@ -1,0 +1,14 @@
+<%- include('partials/header', { title }) %>
+<section class="card error-card">
+  <h1>Error <%= status %></h1>
+  <p><%= message %></p>
+  <% if (details && Object.keys(details).length > 0) { %>
+    <ul class="error-list">
+      <% for (const [field, msg] of Object.entries(details)) { %>
+        <li><strong><%= field %>:</strong> <%= msg %></li>
+      <% } %>
+    </ul>
+  <% } %>
+  <a class="btn btn-secondary" href="/tracks">Back to Tracks</a>
+</section>
+<%- include('partials/footer') %>

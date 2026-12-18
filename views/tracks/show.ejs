@@ -1,0 +1,26 @@
+<%- include('../partials/header', { title }) %>
+<% if (message) { %>
+  <div class="alert alert-success"><%= message %></div>
+<% } %>
+<section class="card">
+  <h1><%= track.title %></h1>
+  <dl class="details-list">
+    <dt>ID</dt><dd><%= track.id %></dd>
+    <dt>Artist</dt><dd><%= track.artist %></dd>
+    <dt>Genre</dt><dd><%= track.genre %></dd>
+    <dt>BPM</dt><dd><%= track.bpm %></dd>
+    <dt>Duration (sec)</dt><dd><%= track.durationSec %></dd>
+    <dt>Status</dt><dd><span class="badge badge-<%= track.status %>"><%= track.status %></span></dd>
+    <dt>Release Date</dt><dd><%= track.releaseDate %></dd>
+    <dt>Created At</dt><dd><%= track.createdAt %></dd>
+    <dt>Updated At</dt><dd><%= track.updatedAt %></dd>
+  </dl>
+  <div class="actions">
+    <a class="btn btn-primary" href="/tracks/<%= track.id %>/edit">Edit</a>
+    <form method="POST" action="/tracks/<%= track.id %>/delete" onsubmit="return confirm('Delete this track?');">
+      <button class="btn btn-danger" type="submit">Delete</button>
+    </form>
+    <a class="btn btn-secondary" href="/tracks">Back to List</a>
+  </div>
+</section>
+<%- include('../partials/footer') %>

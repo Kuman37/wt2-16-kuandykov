@@ -1,0 +1,66 @@
+<%- include('../partials/header', { title }) %>
+<section class="card">
+  <h1><%= mode === 'edit' ? 'Edit Track' : 'New Track' %></h1>
+
+  <% if (conflictMessage) { %>
+    <div class="alert alert-error"><%= conflictMessage %></div>
+  <% } %>
+
+  <form method="POST" action="<%= mode === 'edit' ? `/tracks/${trackId}` : '/tracks' %>" class="stack-form">
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" required minlength="2" maxlength="200" value="<%= track.title ?? '' %>">
+      <% if (errors.title) { %><span class="field-error"><%= errors.title %></span><% } %>
+    </div>
+
+    <div class="field">
+      <label for="artist">Artist</label>
+      <input id="artist" name="artist" type="text" required minlength="2" maxlength="120" value="<%= track.artist ?? '' %>">
+      <% if (errors.artist) { %><span class="field-error"><%= errors.artist %></span><% } %>
+    </div>
+
+    <div class="field">
+      <label for="genre">Genre</label>
+      <select id="genre" name="genre" required>
+        <% for (const g of ['electronic', 'rock', 'jazz', 'hip-hop', 'classical']) { %>
+          <option value="<%= g %>" <%= track.genre === g ? 'selected' : '' %>><%= g %></option>
+        <% } %>
+      </select>
+      <% if (errors.genre) { %><span class="field-error"><%= errors.genre %></span><% } %>
+    </div>
+
+    <div class="field">
+      <label for="bpm">BPM</label>
+      <input id="bpm" name="bpm" type="number" required min="40" max="240" step="any" value="<%= track.bpm ?? '' %>">
+      <% if (errors.bpm) { %><span class="field-error"><%= errors.bpm %></span><% } %>
+    </div>
+
+    <div class="field">
+      <label for="durationSec">Duration (seconds)</label>
+      <input id="durationSec" name="durationSec" type="number" required min="1" max="7200" step="1" value="<%= track.durationSec ?? '' %>">
+      <% if (errors.durationSec) { %><span class="field-error"><%= errors.durationSec %></span><% } %>
+    </div>
+
+    <div class="field">
+      <label for="status">Status</label>
+      <select id="status" name="status" required>
+        <% for (const s of ['draft', 'published', 'archived']) { %>
+          <option value="<%= s %>" <%= track.status === s ? 'selected' : '' %>><%= s %></option>
+        <% } %>
+      </select>
+      <% if (errors.status) { %><span class="field-error"><%= errors.status %></span><% } %>
+    </div>
+
+    <div class="field">
+      <label for="releaseDate">Release Date</label>
+      <input id="releaseDate" name="releaseDate" type="date" required value="<%= track.releaseDate ?? '' %>">
+      <% if (errors.releaseDate) { %><span class="field-error"><%= errors.releaseDate %></span><% } %>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit"><%= mode === 'edit' ? 'Save Changes' : 'Create Track' %></button>
+      <a class="btn btn-secondary" href="<%= mode === 'edit' ? `/tracks/${trackId}` : '/tracks' %>">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

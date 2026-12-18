@@ -1,0 +1,103 @@
+<%- include('../partials/header', { title }) %>
+<div class="page-head">
+  <h1>Tracks (<%= meta.total %>)</h1>
+  <a class="btn btn-primary" href="/tracks/new">+ New Track</a>
+</div>
+
+<% if (message) { %>
+  <div class="alert alert-success"><%= message %></div>
+<% } %>
+
+<form class="filter-bar" method="GET" action="/tracks">
+  <div class="field">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="text" value="<%= meta.q %>" placeholder="Title or artist...">
+  </div>
+  <div class="field">
+    <label for="genre">Genre</label>
+    <select id="genre" name="genre">
+      <option value="">All</option>
+      <% for (const g of ['electronic', 'rock', 'jazz', 'hip-hop', 'classical']) { %>
+        <option value="<%= g %>" <%= meta.genre === g ? 'selected' : '' %>><%= g %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <% for (const s of ['draft', 'published', 'archived']) { %>
+        <option value="<%= s %>" <%= meta.status === s ? 'selected' : '' %>><%= s %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="sort">Sort</label>
+    <select id="sort" name="sort">
+      <% for (const f of ['createdAt', 'title', 'artist', 'bpm', 'durationSec', 'releaseDate']) { %>
+        <option value="<%= f %>" <%= meta.sort === f ? 'selected' : '' %>><%= f %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="order">Order</label>
+    <select id="order" name="order">
+      <option value="desc" <%= meta.order === 'desc' ? 'selected' : '' %>>desc</option>
+      <option value="asc" <%= meta.order === 'asc' ? 'selected' : '' %>>asc</option>
+    </select>
+  </div>
+  <div class="field field-btn">
+    <button class="btn btn-primary" type="submit">Apply</button>
+    <a class="btn btn-secondary" href="/tracks">Reset</a>
+  </div>
+</form>
+
+<% if (tracks.length === 0) { %>
+  <div class="card"><p>No tracks found.</p></div>
+<% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Artist</th>
+          <th>Genre</th>
+          <th>BPM</th>
+          <th>Duration (s)</th>
+          <th>Status</th>
+          <th>Release Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const t of tracks) { %>
+          <tr>
+            <td><a href="/tracks/<%= t.id %>"><%= t.title %></a></td>
+            <td><%= t.artist %></td>
+            <td><%= t.genre %></td>
+            <td><%= t.bpm %></td>
+            <td><%= t.durationSec %></td>
+            <td><span class="badge badge-<%= t.status %>"><%= t.status %></span></td>
+            <td><%= t.releaseDate %></td>
+            <td class="row-actions">
+              <a href="/tracks/<%= t.id %>/edit">Edit</a>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if (meta.totalPages > 1) { %>
+    <div class="pagination">
+      <% if (meta.page > 1) { %>
+        <a class="btn btn-secondary" href="/tracks?q=<%= encodeURIComponent(meta.q) %>&genre=<%= encodeURIComponent(meta.genre) %>&status=<%= encodeURIComponent(meta.status) %>&sort=<%= encodeURIComponent(meta.sort) %>&order=<%= encodeURIComponent(meta.order) %>&page=<%= meta.page - 1 %>&limit=<%= meta.limit %>">Previous</a>
+      <% } %>
+      <span>Page <%= meta.page %> of <%= meta.totalPages %></span>
+      <% if (meta.page < meta.totalPages) { %>
+        <a class="btn btn-secondary" href="/tracks?q=<%= encodeURIComponent(meta.q) %>&genre=<%= encodeURIComponent(meta.genre) %>&status=<%= encodeURIComponent(meta.status) %>&sort=<%= encodeURIComponent(meta.sort) %>&order=<%= encodeURIComponent(meta.order) %>&page=<%= meta.page + 1 %>&limit=<%= meta.limit %>">Next</a>
+      <% } %>
+    </div>
+  <% } %>
+<% } %>
+<%- include('../partials/footer') %>
