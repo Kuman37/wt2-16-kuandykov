@@ -11,8 +11,8 @@ router.get('/', (_req, res) => {
 router.get('/about', (_req, res) => {
   res.render('about', {
     title: 'About — Variant 16',
-    author: 'Kuandykov Aliman Aitkalievich',
-    studentId: '<YOUR_ID>',
+    author: 'Aliman Kuandykov',
+    studentId: '251456',
     variant: 'Variant 16 — Music Library and Playlists',
     domain: 'Tracks catalog, BPM/delay calculator, and playlist workflow',
   });

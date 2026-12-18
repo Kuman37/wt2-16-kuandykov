@@ -3,7 +3,7 @@
 Plain Node.js server (`http` module) for Variant 16 without Express or runtime dependencies.
 
 ## Author
-Aliman Kuandykov · Student ID: <251456> · Variant 16 (Music Library and Playlists)
+Aliman Kuandykov · Student ID: 251456 · Variant 16 (Music Library and Playlists)
 
 ## How to Run
 Run unit tests with: npm test
