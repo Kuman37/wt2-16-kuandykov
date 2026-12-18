@@ -4,6 +4,19 @@ const require = createRequire(import.meta.url);
 const { calculateTempoAndDelay } = require('../lib/calculator.cjs');
 const { validateCalculatorInput } = require('../lib/validate.cjs');
 
+function normalizePayload(check, fallbackValues) {
+  const candidate = check?.data ?? check?.value;
+  if (candidate && typeof candidate === 'object') {
+    return candidate;
+  }
+  const src = check?.values ?? fallbackValues;
+  return {
+    bpm: Number(src.bpm),
+    timeSignature: src.timeSignature,
+    bars: Number(src.bars),
+  };
+}
+
 export function renderCalculator(req, res) {
   const hasQuery =
     req.query.bpm !== undefined ||
@@ -19,47 +32,54 @@ export function renderCalculator(req, res) {
     });
   }
 
-  const check = validateCalculatorInput({
+  const input = {
     bpm: req.query.bpm ?? '',
     timeSignature: req.query.timeSignature ?? '',
     bars: req.query.bars ?? '',
-  });
+  };
 
-  if (!check.ok) {
+  const check = validateCalculatorInput(input);
+  const values = check?.values ?? input;
+
+  if (!check?.ok) {
     return res.status(400).render('calculator', {
       title: 'Tempo & Delay Calculator',
-      values: check.values,
-      errors: check.errors,
+      values,
+      errors: check?.errors ?? {},
       result: null,
     });
   }
 
-  const result = calculateTempoAndDelay(check.data);
+  const payload = normalizePayload(check, input);
+  const result = calculateTempoAndDelay(payload);
   return res.render('calculator', {
     title: 'Tempo & Delay Calculator',
-    values: check.values,
+    values,
     errors: {},
     result,
   });
 }
 
 export function apiCalculate(req, res) {
-  const check = validateCalculatorInput({
+  const input = {
     bpm: req.query.bpm ?? '',
     timeSignature: req.query.timeSignature ?? '',
     bars: req.query.bars ?? '',
-  });
+  };
 
-  if (!check.ok) {
+  const check = validateCalculatorInput(input);
+
+  if (!check?.ok) {
     return res.status(400).json({
       error: 'ValidationError',
-      errors: check.errors,
+      errors: check?.errors ?? {},
     });
   }
 
-  const result = calculateTempoAndDelay(check.data);
+  const payload = normalizePayload(check, input);
+  const result = calculateTempoAndDelay(payload);
   return res.json({
-    input: check.data,
+    input: payload,
     result,
   });
 }
