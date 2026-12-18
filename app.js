@@ -34,25 +34,33 @@ app.use('/api', apiRoutes);
 
 // Legacy A1 form compatibility
 app.post('/calculate', (req, res) => {
-  const check = validateCalculatorInput({
+  const input = {
     bpm: req.body?.bpm ?? '',
     timeSignature: req.body?.timeSignature ?? '',
     bars: req.body?.bars ?? '',
-  });
+  };
+  const check = validateCalculatorInput(input);
 
   if (!check.ok) {
     return res.status(400).render('calculator', {
       title: 'Tempo & Delay Calculator',
-      values: check.values,
-      errors: check.errors,
+      values: check.values ?? input,
+      errors: check.errors ?? {},
       result: null,
     });
   }
 
-  const result = calculateTempoAndDelay(check.data);
+  const values = check.values ?? input;
+  const payload = check.data ?? {
+    bpm: Number(values.bpm),
+    timeSignature: values.timeSignature,
+    bars: Number(values.bars),
+  };
+
+  const result = calculateTempoAndDelay(payload);
   return res.render('calculator', {
     title: 'Tempo & Delay Calculator',
-    values: check.values,
+    values,
     errors: {},
     result,
   });
