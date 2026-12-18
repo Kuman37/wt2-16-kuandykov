@@ -7,11 +7,11 @@
   <dl class="details-list">
     <dt>ID</dt><dd><%= track.id %></dd>
     <dt>Artist</dt><dd><%= track.artist %></dd>
+    <dt>Album</dt><dd><%= track.album %></dd>
     <dt>Genre</dt><dd><%= track.genre %></dd>
-    <dt>BPM</dt><dd><%= track.bpm %></dd>
+    <dt>BPM</dt><dd><%= track.bpm ?? 'Not specified' %></dd>
     <dt>Duration (sec)</dt><dd><%= track.durationSec %></dd>
-    <dt>Status</dt><dd><span class="badge badge-<%= track.status %>"><%= track.status %></span></dd>
-    <dt>Release Date</dt><dd><%= track.releaseDate %></dd>
+    <dt>Release Year</dt><dd><%= track.releaseYear %></dd>
     <dt>Created At</dt><dd><%= track.createdAt %></dd>
     <dt>Updated At</dt><dd><%= track.updatedAt %></dd>
   </dl>

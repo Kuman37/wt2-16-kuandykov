@@ -1,5 +1,5 @@
 # AI Usage — A2
 
-Used Gemini to structure the A2 Express 5 MVC architecture, draft controllers, routers, EJS templates, and styling, and resolve ESM/CommonJS module conflicts after enabling `"type": "module"` (`lib/calculator.cjs`, `lib/validate.cjs`, and test/controller imports).
+Gemini assisted with the initial A2 Express 5 MVC structure, controllers, routers, EJS templates, styling, and the initial ESM/CommonJS interoperability work.
 
-Verified locally with `npm test`, `npm start`, browser checks (including XSS escaping), and manual review of personal details (`251456`).
+Copilot in VS Code assisted with comparing the implementation to the A1, A2, and Variant 16 requirements, updating the Track model and views, restoring calculator history in Express, converting remaining modules and tests to ES modules, and adding integration tests. The student must review and understand these changes before the defense, then add a specific note here describing any changes they made themselves.

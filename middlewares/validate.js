@@ -23,6 +23,7 @@ export function validate(schema) {
       }
 
       if (!rules.required && str === '') {
+        values[field] = '';
         continue;
       }
 

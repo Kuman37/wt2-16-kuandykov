@@ -20,6 +20,12 @@
     </div>
 
     <div class="field">
+      <label for="album">Album</label>
+      <input id="album" name="album" type="text" required minlength="1" maxlength="200" value="<%= track.album ?? '' %>">
+      <% if (errors.album) { %><span class="field-error"><%= errors.album %></span><% } %>
+    </div>
+
+    <div class="field">
       <label for="genre">Genre</label>
       <select id="genre" name="genre" required>
         <% for (const g of ['electronic', 'rock', 'jazz', 'hip-hop', 'classical']) { %>
@@ -30,31 +36,21 @@
     </div>
 
     <div class="field">
-      <label for="bpm">BPM</label>
-      <input id="bpm" name="bpm" type="number" required min="40" max="240" step="any" value="<%= track.bpm ?? '' %>">
+      <label for="bpm">BPM (optional)</label>
+      <input id="bpm" name="bpm" type="number" min="40" max="240" step="any" value="<%= track.bpm ?? '' %>">
       <% if (errors.bpm) { %><span class="field-error"><%= errors.bpm %></span><% } %>
     </div>
 
     <div class="field">
       <label for="durationSec">Duration (seconds)</label>
-      <input id="durationSec" name="durationSec" type="number" required min="1" max="7200" step="1" value="<%= track.durationSec ?? '' %>">
+      <input id="durationSec" name="durationSec" type="number" required min="1" max="3600" step="1" value="<%= track.durationSec ?? '' %>">
       <% if (errors.durationSec) { %><span class="field-error"><%= errors.durationSec %></span><% } %>
     </div>
 
     <div class="field">
-      <label for="status">Status</label>
-      <select id="status" name="status" required>
-        <% for (const s of ['draft', 'published', 'archived']) { %>
-          <option value="<%= s %>" <%= track.status === s ? 'selected' : '' %>><%= s %></option>
-        <% } %>
-      </select>
-      <% if (errors.status) { %><span class="field-error"><%= errors.status %></span><% } %>
-    </div>
-
-    <div class="field">
-      <label for="releaseDate">Release Date</label>
-      <input id="releaseDate" name="releaseDate" type="date" required value="<%= track.releaseDate ?? '' %>">
-      <% if (errors.releaseDate) { %><span class="field-error"><%= errors.releaseDate %></span><% } %>
+      <label for="releaseYear">Release year</label>
+      <input id="releaseYear" name="releaseYear" type="number" required min="1" max="9999" step="1" value="<%= track.releaseYear ?? '' %>">
+      <% if (errors.releaseYear) { %><span class="field-error"><%= errors.releaseYear %></span><% } %>
     </div>
 
     <div class="actions">

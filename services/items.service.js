@@ -1,10 +1,17 @@
 import crypto from 'node:crypto';
 import * as repo from '../models/items.repository.js';
 
-const ALLOWED_SORT_FIELDS = new Set(['title', 'artist', 'bpm', 'durationSec', 'releaseDate', 'createdAt']);
+const ALLOWED_SORT_FIELDS = new Set([
+  'title',
+  'artist',
+  'album',
+  'bpm',
+  'durationSec',
+  'releaseYear',
+  'createdAt',
+]);
 const ALLOWED_ORDERS = new Set(['asc', 'desc']);
 const ALLOWED_GENRES = new Set(['electronic', 'rock', 'jazz', 'hip-hop', 'classical']);
-const ALLOWED_STATUSES = new Set(['draft', 'published', 'archived']);
 
 export class ConflictError extends Error {
   constructor(message, field = null) {
@@ -28,15 +35,27 @@ export function normalizeQuery(query = {}) {
   const errors = {};
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   const genre = typeof query.genre === 'string' ? query.genre.trim() : '';
-  const status = typeof query.status === 'string' ? query.status.trim() : '';
-  const sort = typeof query.sort === 'string' && query.sort.trim() !== '' ? query.sort.trim() : 'createdAt';
-  const order = typeof query.order === 'string' && query.order.trim() !== '' ? query.order.trim() : 'desc';
+  const sort =
+    typeof query.sort === 'string' && query.sort.trim() !== ''
+      ? query.sort.trim()
+      : query.sort === undefined
+        ? 'createdAt'
+        : '';
+  const order =
+    typeof query.order === 'string' && query.order.trim() !== ''
+      ? query.order.trim()
+      : query.order === undefined
+        ? 'desc'
+        : '';
 
-  if (genre && !ALLOWED_GENRES.has(genre)) {
+  if (query.q !== undefined && typeof query.q !== 'string') {
+    errors.q = 'Invalid search query';
+  }
+  if (query.genre !== undefined && typeof query.genre !== 'string') {
     errors.genre = 'Invalid genre filter';
   }
-  if (status && !ALLOWED_STATUSES.has(status)) {
-    errors.status = 'Invalid status filter';
+  if (genre && !ALLOWED_GENRES.has(genre)) {
+    errors.genre = 'Invalid genre filter';
   }
   if (!ALLOWED_SORT_FIELDS.has(sort)) {
     errors.sort = 'Invalid sort field';
@@ -65,7 +84,7 @@ export function normalizeQuery(query = {}) {
     throw new QueryValidationError('Invalid query parameters', errors);
   }
 
-  return { q, genre, status, sort, order, page, limit };
+  return { q, genre, sort, order, page, limit };
 }
 
 function compareValues(a, b, field, order) {
@@ -85,11 +104,10 @@ export async function listTracks(rawQuery = {}) {
   const filtered = all.filter((track) => {
     if (params.q) {
       const needle = params.q.toLowerCase();
-      const hay = `${track.title} ${track.artist}`.toLowerCase();
+      const hay = `${track.title} ${track.artist} ${track.album}`.toLowerCase();
       if (!hay.includes(needle)) return false;
     }
     if (params.genre && track.genre !== params.genre) return false;
-    if (params.status && track.status !== params.status) return false;
     return true;
   });
 
@@ -109,7 +127,6 @@ export async function listTracks(rawQuery = {}) {
       totalPages,
       q: params.q,
       genre: params.genre,
-      status: params.status,
       sort: params.sort,
       order: params.order,
     },
@@ -120,33 +137,35 @@ export async function getTrackById(id) {
   return repo.findById(id);
 }
 
-async function assertUniqueTrack(title, artist, excludeId = null) {
+async function assertUniqueTrack(title, artist, album, excludeId = null) {
   const all = await repo.findAll();
   const keyTitle = title.trim().toLowerCase();
   const keyArtist = artist.trim().toLowerCase();
+  const keyAlbum = album.trim().toLowerCase();
   const duplicate = all.find(
     (item) =>
       item.id !== excludeId &&
       item.title.trim().toLowerCase() === keyTitle &&
-      item.artist.trim().toLowerCase() === keyArtist,
+      item.artist.trim().toLowerCase() === keyArtist &&
+      item.album.trim().toLowerCase() === keyAlbum,
   );
   if (duplicate) {
-    throw new ConflictError('A track with this title and artist already exists', 'title');
+    throw new ConflictError('A track with this title, artist, and album already exists', 'title');
   }
 }
 
 export async function createTrack(input) {
-  await assertUniqueTrack(input.title, input.artist);
+  await assertUniqueTrack(input.title, input.artist, input.album);
   const now = new Date().toISOString();
   const track = {
     id: crypto.randomUUID(),
     title: input.title.trim(),
     artist: input.artist.trim(),
+    album: input.album.trim(),
     genre: input.genre,
-    bpm: Number(input.bpm),
+    bpm: input.bpm === undefined || input.bpm === '' ? null : Number(input.bpm),
     durationSec: Number(input.durationSec),
-    status: input.status,
-    releaseDate: input.releaseDate,
+    releaseYear: Number(input.releaseYear),
     createdAt: now,
     updatedAt: now,
   };
@@ -157,20 +176,16 @@ export async function updateTrack(id, input) {
   const existing = await repo.findById(id);
   if (!existing) return null;
 
-  await assertUniqueTrack(input.title, input.artist, id);
-
-  if (existing.status === 'archived' && input.status === 'published') {
-    throw new ConflictError('Archived tracks must be moved to draft before publishing', 'status');
-  }
+  await assertUniqueTrack(input.title, input.artist, input.album, id);
 
   const patch = {
     title: input.title.trim(),
     artist: input.artist.trim(),
+    album: input.album.trim(),
     genre: input.genre,
-    bpm: Number(input.bpm),
+    bpm: input.bpm === undefined || input.bpm === '' ? null : Number(input.bpm),
     durationSec: Number(input.durationSec),
-    status: input.status,
-    releaseDate: input.releaseDate,
+    releaseYear: Number(input.releaseYear),
     updatedAt: new Date().toISOString(),
   };
 

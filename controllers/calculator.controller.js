@@ -1,14 +1,13 @@
-import { createRequire } from 'node:module';
+import { calculateTempoAndDelay } from '../lib/calculator.js';
+import { validateCalculatorInput } from '../lib/validate.js';
+import { appendHistory, getHistory } from '../models/calculation-history.repository.js';
 
-const require = createRequire(import.meta.url);
-const { calculateTempoAndDelay } = require('../lib/calculator.cjs');
-const { validateCalculatorInput } = require('../lib/validate.cjs');
-
-export function renderCalculator(req, res) {
+export async function renderCalculator(req, res) {
+  const source = req.method === 'POST' ? req.body : req.query;
   const hasQuery =
-    req.query.bpm !== undefined ||
-    req.query.timeSignature !== undefined ||
-    req.query.bars !== undefined;
+    source.bpm !== undefined ||
+    source.timeSignature !== undefined ||
+    source.bars !== undefined;
 
   if (!hasQuery) {
     return res.render('calculator', {
@@ -16,13 +15,14 @@ export function renderCalculator(req, res) {
       values: { bpm: '120', timeSignature: '4/4', bars: '4' },
       errors: {},
       result: null,
+      history: [],
     });
   }
 
   const input = {
-    bpm: req.query.bpm ?? '',
-    timeSignature: req.query.timeSignature ?? '',
-    bars: req.query.bars ?? '',
+    bpm: source.bpm ?? '',
+    timeSignature: source.timeSignature ?? '',
+    bars: source.bars ?? '',
   };
 
   const check = validateCalculatorInput(input);
@@ -34,20 +34,24 @@ export function renderCalculator(req, res) {
       values,
       errors: check?.errors ?? {},
       result: null,
+      history: [],
     });
   }
 
   const payload = check.values;
   const result = calculateTempoAndDelay(payload);
+  const saved = await appendHistory({ input: payload, result });
   return res.render('calculator', {
     title: 'Tempo & Delay Calculator',
     values,
     errors: {},
     result,
+    history: await getHistory(10),
+    calculatedAt: saved.createdAt,
   });
 }
 
-export function apiCalculate(req, res) {
+export async function apiCalculate(req, res) {
   const input = {
     bpm: req.query.bpm ?? '',
     timeSignature: req.query.timeSignature ?? '',
@@ -59,14 +63,16 @@ export function apiCalculate(req, res) {
   if (!check?.ok) {
     return res.status(400).json({
       error: 'ValidationError',
-      errors: check?.errors ?? {},
+      details: check?.errors ?? {},
     });
   }
 
   const payload = check.values;
   const result = calculateTempoAndDelay(payload);
+  const saved = await appendHistory({ input: payload, result });
   return res.json({
-    input: payload,
-    result,
+    input: saved.input,
+    result: saved.result,
+    calculatedAt: saved.createdAt,
   });
 }

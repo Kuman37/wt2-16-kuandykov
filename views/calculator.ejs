@@ -1,7 +1,7 @@
 <%- include('partials/header', { title }) %>
 <section class="card">
   <h1>Tempo &amp; Delay Calculator (A1)</h1>
-  <form method="GET" action="/calculator" class="stack-form">
+  <form method="POST" action="/calculate" class="stack-form">
     <div class="field">
       <label for="bpm">BPM (40–240)</label>
       <input id="bpm" name="bpm" type="number" required min="40" max="240" step="any" value="<%= values.bpm ?? '' %>">
@@ -38,6 +38,31 @@
       <dt>Bar length</dt><dd><%= result.barLengthSec %> s</dd>
       <dt>Total length</dt><dd><%= result.totalLengthSec %> s</dd>
     </dl>
+    <p class="muted">Saved at <%= calculatedAt %></p>
   <% } %>
 </section>
+<% if (history.length > 0) { %>
+  <section class="card history-card">
+    <h2>Last 10 calculations</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Calculated</th><th>BPM</th><th>Time signature</th><th>Bars</th><th>Total length</th></tr>
+        </thead>
+        <tbody>
+          <% for (const item of history) { %>
+            <tr>
+              <td><%= item.createdAt %></td>
+              <td><%= item.input.bpm %></td>
+              <td><%= item.input.timeSignature %></td>
+              <td><%= item.input.bars %></td>
+              <td><%= item.result.totalLengthSec %> s</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <p><a href="/api/history">View calculation history as JSON</a></p>
+  </section>
+<% } %>
 <%- include('partials/footer') %>

@@ -7,7 +7,7 @@ export function errorHandler(err, req, res, _next) {
 
   if (req.originalUrl.startsWith('/api/')) {
     const payload = {
-      error: err.name || 'InternalServerError',
+      error: status === 404 ? 'NotFound' : err.name || 'InternalServerError',
       message: status >= 500 ? 'Internal server error' : err.message,
     };
     if (err.details) payload.details = err.details;
@@ -28,7 +28,7 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
-  if (err.name === 'ConflictError' && req.method === 'POST') {
+  if ((err.name === 'ConflictError' || err.status === 409) && req.method === 'POST') {
     const isEdit = /^\/tracks\/[^/]+$/.test(req.path);
     const trackId = isEdit ? req.params?.id : null;
     return res.status(409).render('tracks/form', {

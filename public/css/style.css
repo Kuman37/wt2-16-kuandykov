@@ -251,6 +251,15 @@ select:focus {
   font-size: 0.85rem;
 }
 
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.history-card {
+  margin-top: 20px;
+}
+
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);

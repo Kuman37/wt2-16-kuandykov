@@ -3,19 +3,15 @@ import * as service from '../services/items.service.js';
 export const trackSchema = {
   title: { type: 'string', required: true, min: 2, max: 200 },
   artist: { type: 'string', required: true, min: 2, max: 120 },
+  album: { type: 'string', required: true, min: 1, max: 200 },
   genre: {
     type: 'enum',
     required: true,
     values: ['electronic', 'rock', 'jazz', 'hip-hop', 'classical'],
   },
-  bpm: { type: 'number', required: true, min: 40, max: 240 },
-  durationSec: { type: 'integer', required: true, min: 1, max: 7200 },
-  status: {
-    type: 'enum',
-    required: true,
-    values: ['draft', 'published', 'archived'],
-  },
-  releaseDate: { type: 'date', required: true },
+  bpm: { type: 'number', min: 40, max: 240 },
+  durationSec: { type: 'integer', required: true, min: 1, max: 3600 },
+  releaseYear: { type: 'integer', required: true, min: 1, max: 9999 },
 };
 
 const MESSAGES = {
@@ -39,7 +35,7 @@ export function renderNewForm(_req, res) {
   res.render('tracks/form', {
     title: 'New Track',
     mode: 'create',
-    track: { status: 'draft', genre: 'electronic' },
+    track: { genre: 'electronic' },
     trackId: null,
     errors: {},
     conflictMessage: null,
@@ -83,7 +79,7 @@ export async function deleteTrack(req, res) {
 
 export async function apiList(req, res) {
   const result = await service.listTracks(req.query);
-  res.json(result);
+  res.json(result.items);
 }
 
 export function apiShow(req, res) {

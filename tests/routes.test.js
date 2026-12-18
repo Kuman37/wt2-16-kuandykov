@@ -22,9 +22,21 @@ test('tracks API returns catalog and pagination', async () => {
     assert.equal(response.status, 200);
 
     const body = await response.json();
-    assert.equal(body.items.length, 2);
-    assert.equal(body.meta.limit, 2);
-    assert.ok(body.meta.total >= body.items.length);
+    assert.equal(Array.isArray(body), true);
+    assert.equal(body.length, 2);
+  });
+});
+
+test('tracks API searches and filters on Variant 16 fields', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(
+      `${baseUrl}/api/tracks?q=synthwave&genre=electronic&sort=title&order=asc`,
+    );
+    assert.equal(response.status, 200);
+
+    const tracks = await response.json();
+    assert.equal(tracks.length, 1);
+    assert.equal(tracks[0].artist, 'Synthwave Collective');
   });
 });
 
@@ -35,20 +47,61 @@ test('calculator API validates required values', async () => {
 
     const body = await response.json();
     assert.equal(body.error, 'ValidationError');
-    assert.ok(body.errors.bpm);
-    assert.ok(body.errors.timeSignature);
-    assert.ok(body.errors.bars);
+    assert.ok(body.details.bpm);
+    assert.ok(body.details.timeSignature);
+    assert.ok(body.details.bars);
   });
 });
 
 test('calculator API returns a result for valid values', async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/calculate?bpm=120&timeSignature=4/4&bars=4`);
-    assert.equal(response.status, 200);
+    try {
+      const response = await fetch(`${baseUrl}/api/calculate?bpm=120&timeSignature=4/4&bars=4`);
+      assert.equal(response.status, 200);
 
-    const body = await response.json();
-    assert.equal(body.input.bpm, 120);
-    assert.equal(body.result.totalLengthSec, 8);
+      const body = await response.json();
+      assert.equal(body.input.bpm, 120);
+      assert.equal(body.result.totalLengthSec, 8);
+      assert.ok(body.calculatedAt);
+
+      const historyResponse = await fetch(`${baseUrl}/api/history?limit=1`);
+      const history = await historyResponse.json();
+      assert.equal(historyResponse.status, 200);
+      assert.equal(history.length, 1);
+      assert.equal(history[0].result.totalLengthSec, 8);
+    } finally {
+      await fetch(`${baseUrl}/api/history`, { method: 'DELETE' });
+    }
+  });
+});
+
+test('calculator legacy form route saves the result and renders recent history', async () => {
+  await withServer(async (baseUrl) => {
+    try {
+      const response = await fetch(`${baseUrl}/calculate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ bpm: '100', timeSignature: '3/4', bars: '2' }),
+      });
+
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /Last 10 calculations/);
+      assert.match(html, /3\.6 s/);
+    } finally {
+      await fetch(`${baseUrl}/api/history`, { method: 'DELETE' });
+    }
+  });
+});
+
+test('history rejects an invalid limit and DELETE clears records', async () => {
+  await withServer(async (baseUrl) => {
+    const invalidResponse = await fetch(`${baseUrl}/api/history?limit=101`);
+    assert.equal(invalidResponse.status, 400);
+
+    const clearResponse = await fetch(`${baseUrl}/api/history`, { method: 'DELETE' });
+    assert.equal(clearResponse.status, 204);
+    assert.equal(await clearResponse.text(), '');
   });
 });
 
@@ -60,7 +113,26 @@ test('unknown API routes return JSON 404', async () => {
   });
 });
 
-test('track form rejects an impossible release date', async () => {
+test('known API paths reject unsupported methods with 405 and Allow', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/calculate`, { method: 'POST' });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET');
+  });
+});
+
+test('calculator rejects bodies larger than 10 KB', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/calculate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `bpm=120&timeSignature=4%2F4&bars=4&extra=${'x'.repeat(11 * 1024)}`,
+    });
+    assert.equal(response.status, 413);
+  });
+});
+
+test('track form enforces the variant duration range', async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/tracks`, {
       method: 'POST',
@@ -68,16 +140,109 @@ test('track form rejects an impossible release date', async () => {
       body: new URLSearchParams({
         title: 'Test Track',
         artist: 'Test Artist',
+        album: 'Test Album',
         genre: 'jazz',
         bpm: '120',
-        durationSec: '180',
-        status: 'draft',
-        releaseDate: '2025-02-30',
+        durationSec: '3601',
+        releaseYear: '2025',
       }),
     });
 
     assert.equal(response.status, 400);
     const html = await response.text();
-    assert.match(html, /valid date/i);
+    assert.match(html, /at most 3600/i);
+    assert.match(html, /value="Test Track"/);
+    assert.match(html, /value="3601"/);
+  });
+});
+
+test('track API rejects invalid sort fields', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/tracks?sort=__proto__`);
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.details.sort, 'Invalid sort field');
+  });
+});
+
+test('track API rejects duplicate enum filters instead of ignoring them', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/tracks?genre=rock&genre=jazz`);
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.details.genre, 'Invalid genre filter');
+  });
+});
+
+test('missing track IDs return the documented JSON 404 shape', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/tracks/missing-track`);
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), {
+      error: 'NotFound',
+      message: 'Track not found',
+    });
+  });
+});
+
+test('duplicate title, artist, and album returns 409 Conflict', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/tracks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        title: 'Midnight Drive',
+        artist: 'Synthwave Collective',
+        album: 'Neon Roads',
+        genre: 'electronic',
+        bpm: '120',
+        durationSec: '215',
+        releaseYear: '2024',
+      }),
+    });
+
+    assert.equal(response.status, 409);
+    assert.match(await response.text(), /already exists/i);
+  });
+});
+
+test('created track escapes user content in EJS and accepts optional BPM', async () => {
+  await withServer(async (baseUrl) => {
+    let trackUrl;
+    try {
+      const createResponse = await fetch(`${baseUrl}/tracks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          title: '<script>alert(1)</script>',
+          artist: 'XSS Test Artist',
+          album: 'XSS Test Album',
+          genre: 'jazz',
+          bpm: '   ',
+          durationSec: '180',
+          releaseYear: '2020',
+        }),
+        redirect: 'manual',
+      });
+      assert.equal(createResponse.status, 303);
+      trackUrl = new URL(createResponse.headers.get('location'), baseUrl);
+
+      const detailResponse = await fetch(trackUrl);
+      const html = await detailResponse.text();
+      assert.equal(detailResponse.status, 200);
+      assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+      assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+
+      const apiResponse = await fetch(`${baseUrl}/api/tracks`);
+      const tracks = await apiResponse.json();
+      const created = tracks.find((track) => track.title === '<script>alert(1)</script>');
+      assert.equal(created.bpm, null);
+      assert.equal(created.album, 'XSS Test Album');
+    } finally {
+      if (trackUrl) {
+        const trackId = trackUrl.pathname.split('/').at(-1);
+        await fetch(`${baseUrl}/tracks/${trackId}/delete`, { method: 'POST' });
+      }
+    }
   });
 });
