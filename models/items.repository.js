@@ -1,7 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DATA_FILE = path.resolve('data', 'tracks.json');
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DATA_FILE = path.join(projectRoot, 'data', 'tracks.json');
 
 export class CorruptedDataError extends Error {
   constructor(message = 'Stored tracks data is corrupted') {

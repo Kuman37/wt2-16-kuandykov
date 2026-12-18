@@ -4,19 +4,6 @@ const require = createRequire(import.meta.url);
 const { calculateTempoAndDelay } = require('../lib/calculator.cjs');
 const { validateCalculatorInput } = require('../lib/validate.cjs');
 
-function normalizePayload(check, fallbackValues) {
-  const candidate = check?.data ?? check?.value;
-  if (candidate && typeof candidate === 'object') {
-    return candidate;
-  }
-  const src = check?.values ?? fallbackValues;
-  return {
-    bpm: Number(src.bpm),
-    timeSignature: src.timeSignature,
-    bars: Number(src.bars),
-  };
-}
-
 export function renderCalculator(req, res) {
   const hasQuery =
     req.query.bpm !== undefined ||
@@ -50,7 +37,7 @@ export function renderCalculator(req, res) {
     });
   }
 
-  const payload = normalizePayload(check, input);
+  const payload = check.values;
   const result = calculateTempoAndDelay(payload);
   return res.render('calculator', {
     title: 'Tempo & Delay Calculator',
@@ -76,7 +63,7 @@ export function apiCalculate(req, res) {
     });
   }
 
-  const payload = normalizePayload(check, input);
+  const payload = check.values;
   const result = calculateTempoAndDelay(payload);
   return res.json({
     input: payload,

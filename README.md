@@ -7,7 +7,7 @@ Aliman Kuandykov · Student ID: 251456 · Variant 16 (Music Library and Playlist
 
 ## How to Run
 - Install dependencies: `npm install`
-- Run unit tests: `npm test` (6/6 passing)
+- Run unit tests: `npm test`
 - Start server: `npm start` (default port `3000`, or `process.env.PORT`)
 - Dev mode: `npm run dev`
 
@@ -46,6 +46,6 @@ Aliman Kuandykov · Student ID: 251456 · Variant 16 (Music Library and Playlist
 - Status transition: an `archived` track cannot move directly to `published`; it must transition to `draft` first.
 
 ## Verification & Screenshots
-- `npm test` passes 6/6 unit tests.
+- `npm test` passes the calculator and HTTP integration test suite.
 - XSS check: `<script>alert(1)</script>` is escaped in EJS views without executing scripts.
 - Add A2 screenshots under `docs/screenshots/` (list + filters, 400 validation, details, 404, XSS check) before final submission.

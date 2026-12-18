@@ -44,7 +44,19 @@ export function validate(schema) {
           errors[field] = `${field} must be at most ${rules.max}`;
         }
       } else if (rules.type === 'date') {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(str) || Number.isNaN(Date.parse(str))) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+        const dateIsValid =
+          match !== null &&
+          (() => {
+            const [, year, month, day] = match;
+            const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+            return (
+              date.getUTCFullYear() === Number(year) &&
+              date.getUTCMonth() === Number(month) - 1 &&
+              date.getUTCDate() === Number(day)
+            );
+          })();
+        if (!dateIsValid) {
           errors[field] = `${field} must be a valid date (YYYY-MM-DD)`;
         }
       } else if (rules.type === 'enum') {
