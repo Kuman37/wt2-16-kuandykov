@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import pagesRoutes from './routes/pages.routes.js';
 import itemsRoutes from './routes/items.routes.js';
 import calculatorRoutes from './routes/calculator.routes.js';
@@ -7,6 +8,10 @@ import apiRoutes from './routes/api.routes.js';
 import { logger } from './middlewares/logger.js';
 import { notFound } from './middlewares/not-found.js';
 import { errorHandler } from './middlewares/error-handler.js';
+
+const require = createRequire(import.meta.url);
+const { calculateTempoAndDelay } = require('./lib/calculator.cjs');
+const { validateCalculatorInput } = require('./lib/validate.cjs');
 
 const app = express();
 
@@ -26,6 +31,32 @@ app.use('/', pagesRoutes);
 app.use('/tracks', itemsRoutes);
 app.use('/calculator', calculatorRoutes);
 app.use('/api', apiRoutes);
+
+// Legacy A1 form compatibility
+app.post('/calculate', (req, res) => {
+  const check = validateCalculatorInput({
+    bpm: req.body?.bpm ?? '',
+    timeSignature: req.body?.timeSignature ?? '',
+    bars: req.body?.bars ?? '',
+  });
+
+  if (!check.ok) {
+    return res.status(400).render('calculator', {
+      title: 'Tempo & Delay Calculator',
+      values: check.values,
+      errors: check.errors,
+      result: null,
+    });
+  }
+
+  const result = calculateTempoAndDelay(check.data);
+  return res.render('calculator', {
+    title: 'Tempo & Delay Calculator',
+    values: check.values,
+    errors: {},
+    result,
+  });
+});
 
 // 4. Not found (404)
 app.use(notFound);
