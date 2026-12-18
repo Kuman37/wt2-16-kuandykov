@@ -1,8 +1,8 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { calculateTempoAndDelay } = require('../lib/calculator.js');
-const { validateCalculatorInput } = require('../lib/validate.js');
+const { calculateTempoAndDelay } = require('../lib/calculator.cjs');
+const { validateCalculatorInput } = require('../lib/validate.cjs');
 
 export function renderCalculator(req, res) {
   const hasQuery =

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateTempoAndDelay } = require('../lib/calculator');
+const { calculateTempoAndDelay } = require('../lib/calculator.cjs');
 
 test('typical 120 BPM, 4/4, 4 bars', () => {
   const res = calculateTempoAndDelay({ bpm: 120, timeSignature: '4/4', bars: 4 });
