@@ -11,7 +11,6 @@ import { errorHandler } from './middlewares/error-handler.js';
 
 const require = createRequire(import.meta.url);
 const { calculateTempoAndDelay } = require('./lib/calculator.cjs');
-const { validateCalculatorInput } = require('./lib/validate.cjs');
 
 const app = express();
 
@@ -32,32 +31,42 @@ app.use('/tracks', itemsRoutes);
 app.use('/calculator', calculatorRoutes);
 app.use('/api', apiRoutes);
 
-// Legacy A1 form compatibility
+// Legacy A1 form compatibility (same A2 EJS layout)
 app.post('/calculate', (req, res) => {
-  const input = {
-    bpm: req.body?.bpm ?? '',
-    timeSignature: req.body?.timeSignature ?? '',
-    bars: req.body?.bars ?? '',
-  };
-  const check = validateCalculatorInput(input);
+  const rawBpm = String(req.body?.bpm ?? '').trim();
+  const rawBars = String(req.body?.bars ?? '').trim();
+  const timeSignature = String(req.body?.timeSignature ?? '').trim();
 
-  if (!check.ok) {
+  const bpm = Number(rawBpm);
+  const bars = Number(rawBars);
+  const errors = {};
+
+  if (!rawBpm || !Number.isFinite(bpm) || bpm < 40 || bpm > 240) {
+    errors.bpm = 'BPM must be between 40 and 240.';
+  }
+  if (!['4/4', '3/4', '6/8'].includes(timeSignature)) {
+    errors.timeSignature = 'Select a valid time signature.';
+  }
+  if (!rawBars || !Number.isInteger(bars) || bars < 1 || bars > 1000) {
+    errors.bars = 'Bars must be an integer between 1 and 1000.';
+  }
+
+  const values = {
+    bpm: rawBpm || '120',
+    timeSignature: ['4/4', '3/4', '6/8'].includes(timeSignature) ? timeSignature : '4/4',
+    bars: rawBars || '8',
+  };
+
+  if (Object.keys(errors).length > 0) {
     return res.status(400).render('calculator', {
       title: 'Tempo & Delay Calculator',
-      values: check.values ?? input,
-      errors: check.errors ?? {},
+      values,
+      errors,
       result: null,
     });
   }
 
-  const values = check.values ?? input;
-  const payload = check.data ?? {
-    bpm: Number(values.bpm),
-    timeSignature: values.timeSignature,
-    bars: Number(values.bars),
-  };
-
-  const result = calculateTempoAndDelay(payload);
+  const result = calculateTempoAndDelay({ bpm, timeSignature, bars });
   return res.render('calculator', {
     title: 'Tempo & Delay Calculator',
     values,
