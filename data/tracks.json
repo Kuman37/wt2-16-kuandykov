@@ -1,0 +1,98 @@
+[
+  {
+    "id": "11111111-1111-4111-8111-111111111101",
+    "title": "Midnight Drive",
+    "artist": "Synthwave Collective",
+    "genre": "electronic",
+    "bpm": 120,
+    "durationSec": 215,
+    "status": "published",
+    "releaseDate": "2024-03-15",
+    "createdAt": "2026-01-10T10:00:00.000Z",
+    "updatedAt": "2026-01-10T10:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111102",
+    "title": "Iron Echoes",
+    "artist": "Northwind",
+    "genre": "rock",
+    "bpm": 138,
+    "durationSec": 248,
+    "status": "published",
+    "releaseDate": "2023-11-02",
+    "createdAt": "2026-01-11T11:00:00.000Z",
+    "updatedAt": "2026-01-11T11:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111103",
+    "title": "Velvet Rain",
+    "artist": "Blue Note Trio",
+    "genre": "jazz",
+    "bpm": 88,
+    "durationSec": 302,
+    "status": "published",
+    "releaseDate": "2022-07-19",
+    "createdAt": "2026-01-12T12:00:00.000Z",
+    "updatedAt": "2026-01-12T12:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111104",
+    "title": "City Lights",
+    "artist": "K-Flow",
+    "genre": "hip-hop",
+    "bpm": 96,
+    "durationSec": 194,
+    "status": "draft",
+    "releaseDate": "2025-05-01",
+    "createdAt": "2026-01-13T13:00:00.000Z",
+    "updatedAt": "2026-01-13T13:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111105",
+    "title": "Nocturne No. 4",
+    "artist": "Astana Chamber Ensemble",
+    "genre": "classical",
+    "bpm": 72,
+    "durationSec": 360,
+    "status": "published",
+    "releaseDate": "2021-09-25",
+    "createdAt": "2026-01-14T14:00:00.000Z",
+    "updatedAt": "2026-01-14T14:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111106",
+    "title": "Pulse Runner",
+    "artist": "Neon Drift",
+    "genre": "electronic",
+    "bpm": 128,
+    "durationSec": 205,
+    "status": "archived",
+    "releaseDate": "2020-02-14",
+    "createdAt": "2026-01-15T15:00:00.000Z",
+    "updatedAt": "2026-01-15T15:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111107",
+    "title": "Desert Wind",
+    "artist": "Steppe Riders",
+    "genre": "rock",
+    "bpm": 110,
+    "durationSec": 230,
+    "status": "draft",
+    "releaseDate": "2025-10-12",
+    "createdAt": "2026-01-16T16:00:00.000Z",
+    "updatedAt": "2026-01-16T16:00:00.000Z"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111108",
+    "title": "Silent Horizon (Kuandykov Aliman)",
+    "artist": "Aliman Studio",
+    "genre": "hip-hop",
+    "bpm": 100,
+    "durationSec": 185,
+    "status": "published",
+    "releaseDate": "2026-02-01",
+    "createdAt": "2026-01-17T17:00:00.000Z",
+    "updatedAt": "2026-01-17T17:00:00.000Z"
+  }
+]
