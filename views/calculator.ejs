@@ -1,0 +1,43 @@
+<%- include('partials/header', { title }) %>
+<section class="card">
+  <h1>Tempo &amp; Delay Calculator (A1)</h1>
+  <form method="GET" action="/calculator" class="stack-form">
+    <div class="field">
+      <label for="bpm">BPM (40–240)</label>
+      <input id="bpm" name="bpm" type="number" required min="40" max="240" step="any" value="<%= values.bpm ?? '' %>">
+      <% if (errors.bpm) { %><span class="field-error"><%= errors.bpm %></span><% } %>
+    </div>
+    <div class="field">
+      <label for="timeSignature">Time Signature</label>
+      <select id="timeSignature" name="timeSignature" required>
+        <% for (const sig of ['4/4', '3/4', '6/8']) { %>
+          <option value="<%= sig %>" <%= values.timeSignature === sig ? 'selected' : '' %>><%= sig %></option>
+        <% } %>
+      </select>
+      <% if (errors.timeSignature) { %><span class="field-error"><%= errors.timeSignature %></span><% } %>
+    </div>
+    <div class="field">
+      <label for="bars">Bars (1–1000)</label>
+      <input id="bars" name="bars" type="number" required min="1" max="1000" step="1" value="<%= values.bars ?? '' %>">
+      <% if (errors.bars) { %><span class="field-error"><%= errors.bars %></span><% } %>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Calculate</button>
+    </div>
+  </form>
+
+  <% if (result) { %>
+    <hr>
+    <h2>Results</h2>
+    <dl class="details-list">
+      <dt>ms per beat</dt><dd><%= result.msPerBeat %> ms</dd>
+      <dt>Quarter delay</dt><dd><%= result.delaysMs.quarter %> ms</dd>
+      <dt>Eighth delay</dt><dd><%= result.delaysMs.eighth %> ms</dd>
+      <dt>Sixteenth delay</dt><dd><%= result.delaysMs.sixteenth %> ms</dd>
+      <dt>Dotted eighth delay</dt><dd><%= result.delaysMs.dottedEighth %> ms</dd>
+      <dt>Bar length</dt><dd><%= result.barLengthSec %> s</dd>
+      <dt>Total length</dt><dd><%= result.totalLengthSec %> s</dd>
+    </dl>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

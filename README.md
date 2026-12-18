@@ -1,35 +1,51 @@
-# Variant 16 — Music Library and Playlists (A1)
+# Music Library and Playlists (Variant 16) — A2
 
-Plain Node.js server (`http` module) for Variant 16 without Express or runtime dependencies.
+Express 5 MVC web application with EJS server-side rendering, JSON file storage (`data/tracks.json`), validation, business rules, and the A1 BPM & Delay calculator.
 
 ## Author
-Aliman Kuandykov · Student ID: <251456> · Variant 16 (Music Library and Playlists)
+Aliman Kuandykov · Student ID: 251456 · Variant 16 (Music Library and Playlists)
 
 ## How to Run
-Run unit tests with: npm test
-Start server with: npm start
-Default port: 3000 (or process.env.PORT).
+- Install dependencies: `npm install`
+- Run unit tests: `npm test` (6/6 passing)
+- Start server: `npm start` (default port `3000`, or `process.env.PORT`)
+- Dev mode: `npm run dev`
 
-## Endpoints
-- GET / — calculator form (200, HTML)
-- GET /style.css — styles (200, CSS)
-- POST /calculate — form calculation (200 result HTML, 400 form with errors, 413 if body > 10 KB)
-- GET /api/calculate — JSON calculation via query (?bpm=...&timeSignature=...&bars=...)
-- GET /api/history — JSON history newest-first (?limit=1..100, default 20, 400 on invalid limit)
-- DELETE /api/history — clear history (204)
-- GET /about — author, student ID, variant and domain (200, HTML)
+## Architecture (MVC)
+- `routes/` — modular routers (`pages.routes.js`, `items.routes.js`, `calculator.routes.js`, `api.routes.js`)
+- `controllers/` — request/response handlers and validation schema
+- `services/items.service.js` — business rules and conflict checks
+- `repositories/` — `data/tracks.json` persistence with write queue
+- `middlewares/` — logger, validation, `loadItem`, 404 handler, centralized error handler
+- `views/` — EJS templates with automatic HTML escaping
+- `lib/calculator.cjs`, `lib/validate.cjs` — A1 calculator and validator adapted for CommonJS interop
 
-## Screenshots
-- screenshots/form.png
-- screenshots/result.png
-- screenshots/error-400.png
-- screenshots/bruno.png
+## HTML Routes
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/` | Home page |
+| GET | `/about` | Author, student ID, variant, and domain info |
+| GET | `/tracks` | Track catalog with search (`q`), filters (`genre`, `status`), sorting, and pagination |
+| GET | `/tracks/new` | Create track form |
+| POST | `/tracks` | Create track (`303` redirect, `400` validation errors, `409` conflict) |
+| GET | `/tracks/:id` | Track details page |
+| GET | `/tracks/:id/edit` | Edit track form |
+| POST | `/tracks/:id` | Update track (`303` redirect, `400` validation errors, `409` conflict) |
+| POST | `/tracks/:id/delete` | Delete track (`303` redirect) |
+| GET | `/calculator` | Tempo & delay calculator form and results |
 
-## Decisions
-- lib/calculator.js is a pure function without I/O; intermediate values are not rounded early.
-- lib/validate.js checks raw strings before converting to numbers so empty inputs do not become 0, and returns all errors at once.
-- lib/storage.js uses fs/promises and a promise write queue over data/history.json to keep concurrent writes safe.
-- server.js returns 404 on unknown paths and 405 with Allow header on wrong HTTP methods.
+## JSON API Routes
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/tracks` | List tracks with filters and pagination metadata |
+| GET | `/api/tracks/:id` | Single track JSON (`404` if not found) |
+| GET | `/api/calculate` | Tempo & delay calculation via query (`400` on invalid input) |
 
-Verified locally with npm test and npm start.
-Ready for A1 submission.
+## Business Rules (`409 Conflict`)
+- Unique track key: `title` + `artist` combination must be unique (case-insensitive).
+- Status transition: an `archived` track cannot move directly to `published`; it must transition to `draft` first.
+
+## Verification & Screenshots
+- `npm test` passes 6/6 unit tests.
+- XSS check: `<script>alert(1)</script>` is escaped in EJS views without executing scripts.
+- Add A2 screenshots under `docs/screenshots/` (list + filters, 400 validation, details, 404, XSS check) before final submission.
