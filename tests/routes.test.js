@@ -81,4 +81,3 @@ test('track form rejects an impossible release date', async () => {
     assert.match(html, /valid date/i);
   });
 });
-
