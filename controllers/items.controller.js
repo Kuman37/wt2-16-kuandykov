@@ -1,4 +1,5 @@
 import * as service from '../services/items.service.js';
+import { searchTracks } from '../services/itunes.client.js';
 
 export const trackSchema = {
   title: { type: 'string', required: true, min: 2, max: 200 },
@@ -79,9 +80,43 @@ export async function deleteTrack(req, res) {
 
 export async function apiList(req, res) {
   const result = await service.listTracks(req.query);
-  res.json(result.items);
+  res.json({ data: result.items, meta: result.meta });
 }
 
-export function apiShow(req, res) {
-  res.json(req.item);
+export async function apiShow(req, res) {
+  if (req.query.include === 'external') {
+    try {
+      const external = await searchTracks(`${req.item.artist} ${req.item.title}`);
+      return res.json({ ...req.item, external });
+    } catch (error) {
+      if (error.status) throw error;
+      throw error;
+    }
+  }
+  return res.json(req.item);
+}
+
+export async function apiCreate(req, res) {
+  const created = await service.createTrack(req.validatedBody);
+  res.status(201).location(`/api/tracks/${created.id}`).json(created);
+}
+
+export async function apiUpdate(req, res) {
+  const updated = await service.updateTrack(req.params.id, req.validatedBody);
+  if (!updated) {
+    const error = new Error('Track not found');
+    error.status = 404;
+    throw error;
+  }
+  res.json(updated);
+}
+
+export async function apiDelete(req, res) {
+  const deleted = await service.deleteTrack(req.params.id);
+  if (!deleted) {
+    const error = new Error('Track not found');
+    error.status = 404;
+    throw error;
+  }
+  res.status(204).send();
 }

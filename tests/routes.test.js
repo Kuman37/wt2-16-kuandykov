@@ -22,8 +22,9 @@ test('tracks API returns catalog and pagination', async () => {
     assert.equal(response.status, 200);
 
     const body = await response.json();
-    assert.equal(Array.isArray(body), true);
-    assert.equal(body.length, 2);
+    assert.equal(Array.isArray(body.data), true);
+    assert.equal(body.data.length, 2);
+    assert.equal(body.meta.limit, 2);
   });
 });
 
@@ -34,7 +35,8 @@ test('tracks API searches and filters on Variant 16 fields', async () => {
     );
     assert.equal(response.status, 200);
 
-    const tracks = await response.json();
+    const tracksBody = await response.json();
+    const tracks = tracksBody.data;
     assert.equal(tracks.length, 1);
     assert.equal(tracks[0].artist, 'Synthwave Collective');
   });
@@ -176,7 +178,7 @@ test('track API rejects duplicate enum filters instead of ignoring them', async 
 
 test('missing track IDs return the documented JSON 404 shape', async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/tracks/missing-track`);
+    const response = await fetch(`${baseUrl}/api/tracks/11111111-1111-4111-8111-000000000000`);
     assert.equal(response.status, 404);
     assert.deepEqual(await response.json(), {
       error: 'NotFound',
@@ -202,7 +204,7 @@ test('duplicate title, artist, and album returns 409 Conflict', async () => {
     });
 
     assert.equal(response.status, 409);
-    assert.match(await response.text(), /already exists/i);
+    assert.match(await response.text(), /already exists|this value already exists/i);
   });
 });
 
@@ -234,7 +236,8 @@ test('created track escapes user content in EJS and accepts optional BPM', async
       assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
 
       const apiResponse = await fetch(`${baseUrl}/api/tracks`);
-      const tracks = await apiResponse.json();
+      const tracksBody = await apiResponse.json();
+      const tracks = tracksBody.data;
       const created = tracks.find((track) => track.title === '<script>alert(1)</script>');
       assert.equal(created.bpm, null);
       assert.equal(created.album, 'XSS Test Album');
