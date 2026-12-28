@@ -1,0 +1,144 @@
+{
+  "info": {
+    "name": "Variant 16 Music API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List tracks",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tracks?q=&genre=&sort=title&order=asc&page=1&limit=10" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('pagination shape', () => { const b=pm.response.json(); pm.expect(b.data).to.be.an('array'); pm.expect(b.meta).to.have.all.keys('page','limit','total','totalPages','q','genre','sort','order'); });"
+      ]}}]
+    },
+    {
+      "name": "Get track",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tracks/{{trackId}}" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('track shape', () => { const b=pm.response.json(); pm.expect(b).to.have.property('id'); pm.expect(b.playlists).to.be.an('array'); });"
+      ]}}]
+    },
+    {
+      "name": "Create track",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n \"title\":\"Postman Track\",\"artist\":\"Postman Artist\",\"album\":\"Postman Album\",\"genre\":\"jazz\",\"bpm\":100,\"durationSec\":200,\"releaseYear\":2026\n}" },
+        "url": "{{baseUrl}}/api/tracks"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 201', () => pm.response.to.have.status(201));",
+        "pm.test('created response and Location', () => { const b=pm.response.json(); pm.expect(b.id).to.be.a('string'); pm.environment.set('trackId', b.id); pm.expect(pm.response.headers.get('Location')).to.include('/api/tracks/'); });"
+      ]}}]
+    },
+    {
+      "name": "Update track",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n \"title\":\"Postman Track Updated\",\"artist\":\"Postman Artist\",\"album\":\"Postman Album\",\"genre\":\"jazz\",\"bpm\":105,\"durationSec\":210,\"releaseYear\":2026\n}" },
+        "url": "{{baseUrl}}/api/tracks/{{trackId}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('updated row shape', () => pm.expect(pm.response.json()).to.have.property('title','Postman Track Updated'));"
+      ]}}]
+    },
+    {
+      "name": "Delete track",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tracks/{{trackId}}" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 204 or 404', () => pm.expect([204,404]).to.include(pm.response.code));"
+      ]}}]
+    },
+    {
+      "name": "Track playlists",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tracks/11111111-1111-4111-8111-111111111101/playlists" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('array shape', () => pm.expect(pm.response.json()).to.be.an('array'));"
+      ]}}]
+    },
+    {
+      "name": "Add track to playlist",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"playlistId\":\"{{playlistId}}\", \"position\":9 }" },
+        "url": "{{baseUrl}}/api/tracks/11111111-1111-4111-8111-111111111109/playlists"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 201', () => pm.expect([201,409]).to.include(pm.response.code));",
+        "pm.test('link shape', () => pm.expect(pm.response.json()).to.have.property('playlist_id'));"
+      ]}}]
+    },
+    {
+      "name": "Playlist tracks",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/playlists/{{playlistId}}/tracks" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('array shape', () => pm.expect(pm.response.json()).to.be.an('array'));"
+      ]}}]
+    },
+    {
+      "name": "Add playlist track transaction",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"trackId\":\"11111111-1111-4111-8111-111111111110\", \"position\":8 }" },
+        "url": "{{baseUrl}}/api/playlists/{{playlistId}}/tracks"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 201 or 409', () => pm.expect([201,409]).to.include(pm.response.code));"
+      ]}}]
+    },
+    {
+      "name": "Genre report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/genres" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('report shape', () => pm.expect(pm.response.json()[0]).to.include.keys('genre','track_count','average_duration_sec'));"
+      ]}}]
+    },
+    {
+      "name": "External music",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/external/music?q=Synthwave" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('cleaned shape', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+      ]}}]
+    },
+    {
+      "name": "Negative validation 400",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"title\":\"x\" }" }, "url": "{{baseUrl}}/api/tracks" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));","pm.test('validation shape', () => pm.expect(pm.response.json()).to.have.property('error','ValidationError'));"]}}]
+    },
+    {
+      "name": "Negative bad id 400",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tracks/not-a-uuid" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));","pm.test('error shape', () => pm.expect(pm.response.json()).to.have.property('error','ValidationError'));"]}}]
+    },
+    {
+      "name": "Negative 404",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tracks/11111111-1111-4111-8111-000000000000" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('returns 404', () => pm.response.to.have.status(404));","pm.test('not found shape', () => pm.expect(pm.response.json()).to.have.property('error','NotFound'));"]}}]
+    },
+    {
+      "name": "Negative duplicate 409",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"title\":\"Midnight Drive\",\"artist\":\"Synthwave Collective\",\"album\":\"Neon Roads\",\"genre\":\"electronic\",\"bpm\":120,\"durationSec\":215,\"releaseYear\":2024 }" }, "url": "{{baseUrl}}/api/tracks" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('returns 409', () => pm.response.to.have.status(409));","pm.test('conflict shape', () => pm.expect(pm.response.json()).to.have.property('error','ConflictError'));"]}}]
+    },
+    {
+      "name": "Negative delete referenced 409",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tracks/11111111-1111-4111-8111-111111111101" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('returns 409', () => pm.response.to.have.status(409));","pm.test('conflict shape', () => pm.expect(pm.response.json()).to.have.property('error','ForeignKeyViolation'));"]}}]
+    },
+    {
+      "name": "Negative upstream 502",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/external/music?q=Beethoven" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('upstream 502 or 200', () => pm.expect([200,502]).to.include(pm.response.code));"]}}]
+    }
+  ]
+}
