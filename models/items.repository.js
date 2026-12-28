@@ -1,91 +1,113 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pool } from '../db/pool.js';
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA_FILE = path.join(projectRoot, 'data', 'tracks.json');
+const SORT_COLUMNS = {
+  title: 't.title',
+  artist: 't.artist',
+  album: 't.album',
+  bpm: 't.bpm',
+  durationSec: 't.duration_sec',
+  releaseYear: 't.release_year',
+  createdAt: 't.created_at',
+};
 
-export class CorruptedDataError extends Error {
-  constructor(message = 'Stored tracks data is corrupted') {
-    super(message);
-    this.name = 'CorruptedDataError';
-    this.status = 500;
+function mapTrack(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    artist: row.artist,
+    album: row.album,
+    genre: row.genre,
+    bpm: row.bpm,
+    durationSec: row.duration_sec,
+    releaseYear: row.release_year,
+    createdAt: row.created_at?.toISOString(),
+    updatedAt: row.updated_at?.toISOString(),
+  };
+}
+
+export async function findAll({ q = '', genre = '', sort = 'createdAt', order = 'desc', page = 1, limit = 20 }) {
+  const conditions = [];
+  const values = [];
+  if (q) {
+    values.push(`%${q}%`);
+    conditions.push(`(t.title ILIKE $${values.length} OR t.artist ILIKE $${values.length} OR t.album ILIKE $${values.length})`);
   }
-}
-
-let writeQueue = Promise.resolve();
-
-function enqueue(task) {
-  const next = writeQueue.then(task, task);
-  writeQueue = next.catch(() => {});
-  return next;
-}
-
-async function readAllRaw() {
-  try {
-    const raw = await fs.readFile(DATA_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      throw new CorruptedDataError();
-    }
-    return parsed;
-  } catch (err) {
-    if (err.code === 'ENOENT') {
-      await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-      await fs.writeFile(DATA_FILE, '[]\n', 'utf8');
-      return [];
-    }
-    if (err instanceof CorruptedDataError || err instanceof SyntaxError) {
-      throw new CorruptedDataError();
-    }
-    throw err;
+  if (genre) {
+    values.push(genre);
+    conditions.push(`t.genre = $${values.length}`);
   }
-}
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const sortColumn = SORT_COLUMNS[sort] ?? SORT_COLUMNS.createdAt;
+  const sortDirection = order === 'asc' ? 'ASC' : 'DESC';
+  const offset = (page - 1) * limit;
+  values.push(limit, offset);
 
-async function writeAllRaw(items) {
-  await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-  const tempFile = `${DATA_FILE}.tmp`;
-  await fs.writeFile(tempFile, `${JSON.stringify(items, null, 2)}\n`, 'utf8');
-  await fs.rename(tempFile, DATA_FILE);
-}
+  const dataResult = await pool.query(
+    `SELECT t.* FROM tracks t ${where}
+     ORDER BY ${sortColumn} ${sortDirection}
+     LIMIT $${values.length - 1} OFFSET $${values.length}`,
+    values,
+  );
+  const countValues = values.slice(0, values.length - 2);
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::int AS total FROM tracks t ${where}`,
+    countValues,
+  );
 
-export async function findAll() {
-  return readAllRaw();
+  return {
+    items: dataResult.rows.map(mapTrack),
+    total: countResult.rows[0].total,
+  };
 }
 
 export async function findById(id) {
-  const items = await readAllRaw();
-  return items.find((item) => item.id === id) ?? null;
+  const result = await pool.query(
+    `SELECT t.*, COALESCE(
+       json_agg(json_build_object(
+         'id', p.id,
+         'name', p.name,
+         'ownerName', p.owner_name,
+         'position', pt.position,
+         'addedAt', pt.added_at
+       ) ORDER BY pt.position) FILTER (WHERE p.id IS NOT NULL),
+       '[]'::json
+     ) AS playlists
+     FROM tracks t
+     LEFT JOIN playlist_tracks pt ON pt.track_id = t.id
+     LEFT JOIN playlists p ON p.id = pt.playlist_id
+     WHERE t.id = $1
+     GROUP BY t.id`,
+    [id],
+  );
+  if (!result.rows[0]) return null;
+  return { ...mapTrack(result.rows[0]), playlists: result.rows[0].playlists };
 }
 
 export async function create(item) {
-  return enqueue(async () => {
-    const items = await readAllRaw();
-    items.push(item);
-    await writeAllRaw(items);
-    return item;
-  });
+  const result = await pool.query(
+    `INSERT INTO tracks (title, artist, album, genre, bpm, duration_sec, release_year)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     RETURNING *`,
+    [item.title, item.artist, item.album, item.genre, item.bpm, item.durationSec, item.releaseYear],
+  );
+  return mapTrack(result.rows[0]);
 }
 
 export async function updateById(id, patch) {
-  return enqueue(async () => {
-    const items = await readAllRaw();
-    const index = items.findIndex((item) => item.id === id);
-    if (index === -1) return null;
-    const updated = { ...items[index], ...patch };
-    items[index] = updated;
-    await writeAllRaw(items);
-    return updated;
-  });
+  const result = await pool.query(
+    `UPDATE tracks
+     SET title=$2, artist=$3, album=$4, genre=$5, bpm=$6,
+         duration_sec=$7, release_year=$8, updated_at=now()
+     WHERE id=$1
+     RETURNING *`,
+    [id, patch.title, patch.artist, patch.album, patch.genre, patch.bpm,
+      patch.durationSec, patch.releaseYear],
+  );
+  return mapTrack(result.rows[0]);
 }
 
 export async function deleteById(id) {
-  return enqueue(async () => {
-    const items = await readAllRaw();
-    const index = items.findIndex((item) => item.id === id);
-    if (index === -1) return false;
-    items.splice(index, 1);
-    await writeAllRaw(items);
-    return true;
-  });
+  const result = await pool.query('DELETE FROM tracks WHERE id=$1 RETURNING id', [id]);
+  return result.rowCount > 0;
 }

@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import * as repo from '../models/items.repository.js';
 
 const ALLOWED_SORT_FIELDS = new Set([
@@ -75,8 +74,8 @@ export function normalizeQuery(query = {}) {
   let limit = 20;
   if (query.limit !== undefined && String(query.limit).trim() !== '') {
     limit = Number(query.limit);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      errors.limit = 'Limit must be an integer between 1 and 100';
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      errors.limit = 'Limit must be an integer between 1 and 50';
     }
   }
 
@@ -99,24 +98,7 @@ function compareValues(a, b, field, order) {
 
 export async function listTracks(rawQuery = {}) {
   const params = normalizeQuery(rawQuery);
-  const all = await repo.findAll();
-
-  const filtered = all.filter((track) => {
-    if (params.q) {
-      const needle = params.q.toLowerCase();
-      const hay = `${track.title} ${track.artist} ${track.album}`.toLowerCase();
-      if (!hay.includes(needle)) return false;
-    }
-    if (params.genre && track.genre !== params.genre) return false;
-    return true;
-  });
-
-  filtered.sort((a, b) => compareValues(a, b, params.sort, params.order));
-
-  const total = filtered.length;
-  const totalPages = Math.max(1, Math.ceil(total / params.limit));
-  const offset = (params.page - 1) * params.limit;
-  const items = filtered.slice(offset, offset + params.limit);
+  const { items, total } = await repo.findAll(params);
 
   return {
     items,
@@ -124,7 +106,7 @@ export async function listTracks(rawQuery = {}) {
       total,
       page: params.page,
       limit: params.limit,
-      totalPages,
+      totalPages: Math.max(1, Math.ceil(total / params.limit)),
       q: params.q,
       genre: params.genre,
       sort: params.sort,
@@ -137,28 +119,8 @@ export async function getTrackById(id) {
   return repo.findById(id);
 }
 
-async function assertUniqueTrack(title, artist, album, excludeId = null) {
-  const all = await repo.findAll();
-  const keyTitle = title.trim().toLowerCase();
-  const keyArtist = artist.trim().toLowerCase();
-  const keyAlbum = album.trim().toLowerCase();
-  const duplicate = all.find(
-    (item) =>
-      item.id !== excludeId &&
-      item.title.trim().toLowerCase() === keyTitle &&
-      item.artist.trim().toLowerCase() === keyArtist &&
-      item.album.trim().toLowerCase() === keyAlbum,
-  );
-  if (duplicate) {
-    throw new ConflictError('A track with this title, artist, and album already exists', 'title');
-  }
-}
-
 export async function createTrack(input) {
-  await assertUniqueTrack(input.title, input.artist, input.album);
-  const now = new Date().toISOString();
   const track = {
-    id: crypto.randomUUID(),
     title: input.title.trim(),
     artist: input.artist.trim(),
     album: input.album.trim(),
@@ -166,8 +128,6 @@ export async function createTrack(input) {
     bpm: input.bpm === undefined || input.bpm === '' ? null : Number(input.bpm),
     durationSec: Number(input.durationSec),
     releaseYear: Number(input.releaseYear),
-    createdAt: now,
-    updatedAt: now,
   };
   return repo.create(track);
 }
@@ -175,9 +135,6 @@ export async function createTrack(input) {
 export async function updateTrack(id, input) {
   const existing = await repo.findById(id);
   if (!existing) return null;
-
-  await assertUniqueTrack(input.title, input.artist, input.album, id);
-
   const patch = {
     title: input.title.trim(),
     artist: input.artist.trim(),
